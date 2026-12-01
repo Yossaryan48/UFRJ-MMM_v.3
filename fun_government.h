@@ -111,6 +111,7 @@ RESULT(v[11])
 EQUATION("Government_Max_Expenses_Surplus")
 /*
 Government Max Expenses determined by Primary Surplus Target Fiscal rule
+POLICY: with tax financing of the subsidy (pol_financing = 1 or 2) the policy tax is earmarked for the subsidy. The last period subsidy expense is taken out of the tax revenue that the fiscal rule can spend. Without this, the extra tax would raise ordinary government expenses and the financing would not be budget neutral. It is an approximation: the policy tax collected last period equals the subsidy expense of two periods ago.
 */
 	v[0]=VL("Country_GDP",1);
 	v[1]=VL("Country_GDP",2);
@@ -118,6 +119,8 @@ Government Max Expenses determined by Primary Surplus Target Fiscal rule
 	v[3]= v[1]!=0? v[2]*(v[0]-v[1])/v[1] : 0;
 	v[4]=VL("Government_Total_Taxes",1);
 	v[5]=V("Government_Surplus_Rate_Target");
+	if(V("pol_begin")!=-1 && V("pol_financing")>=1)
+		v[4]=v[4]-VL("Government_Subsidy_Expenses",1);
 	v[6]=(1+v[3])*(v[4]-v[5]*v[0]);
 RESULT(v[6])
 
@@ -238,7 +241,7 @@ RESULT(V("Central_Bank_Basic_Interest_Rate")*max(0,VL("Government_Debt",1)))
 
 EQUATION("Government_Nominal_Result")
 /*
-POLICY: the net subsidy expense is outside the fiscal rule and is financed by debt (zero when no subsidy applies).
+POLICY: the net subsidy expense is outside the fiscal rule (zero when no subsidy applies). In D0 it is financed by debt, in D1 and D2 by the policy tax of the next period.
 */
 RESULT(V("Government_Primary_Result")-V("Government_Interest_Payment")-V("Government_Subsidy_Expenses"))
 

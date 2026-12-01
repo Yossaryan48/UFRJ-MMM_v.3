@@ -7,9 +7,12 @@ RESULT(V("Firm_Sales")*V("Firm_Price"))
 EQUATION("Firm_Net_Revenue")
 /*
 Firm's net revenue, discounting taxes and R&D expenses.
+POLICY: with indirect tax financing of the subsidy (pol_financing = 1) the policy tax rate is added to the sector indirect tax rate.
 */
 	v[0]=V("Firm_Revenue");
 	v[1]=V("sector_indirect_tax_rate");
+	if(VS(government, "pol_begin")!=-1 && VS(government, "pol_financing")==1)
+		v[1]=min(1, v[1]+VS(government, "Government_Policy_Tax_Rate"));
 	v[2]=v[0]*v[1];
 	v[3]=v[0]-v[2];
 	WRITE("Firm_Indirect_Tax", v[2]);

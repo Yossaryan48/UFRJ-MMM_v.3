@@ -1,10 +1,15 @@
 EQUATION("Firm_Effective_Orders")
 /*
 Sectoral effective orders is distributed to firms by market shares.
+POLICY: when public procurement is on, the procurement pool of the sector is taken out of the orders distributed by market share and is distributed by the procurement weights instead. The sum of firm orders is unchanged.
 */
 	v[0]=V("Firm_Market_Share"); 
 	v[1]=V("Sector_Effective_Orders");
-	v[2]=v[0]*v[1];
+	v[3]=V("Sector_Government_Real_Demand");				//procurement pool, zero when procurement is off
+	if(v[3]>0)
+		v[2]=v[0]*(v[1]-v[3])+V("Firm_Procurement_Orders");
+	else
+		v[2]=v[0]*v[1];
 RESULT(v[2])
 
 

@@ -399,6 +399,8 @@ switch_unemployment_benefits
 0--> Distributed by wage share
 1--> Distributed to lowest income class only 
 
+POLICY: with direct tax financing of the subsidy (pol_financing = 2) the class with the highest profit share pays an additional tax equal to the policy tax rate times its wage and distributed profit income.
+
 */
 	v[0]=VS(country,"Country_Distributed_Profits");                     //total distributed profits
 	v[1]=VS(country,"Country_Total_Wages");                             //total wages
@@ -428,6 +430,15 @@ switch_unemployment_benefits
 		v[9]=(v[0]*v[2]+v[1]*v[3])*v[8];              	   				//class total tax
 	if(v[7]==4)											   				//taxation structure = profits, wages and interest
 		v[9]=(v[0]*v[2]+v[1]*v[3]+v[4])*v[8];              				//class total tax
+	
+	if(VS(government,"pol_begin")!=-1 && VS(government,"pol_financing")==2)		//POLICY: direct tax financing of the subsidy (D2)
+	{
+		if(v[2]==MAXS(PARENT, "class_profit_share"))							//class with the highest profit share
+		{
+			v[20]=VS(government,"Government_Policy_Tax_Rate")*max(0,(v[0]*v[2]+v[1]*v[3]));
+			v[9]=v[9]+v[20];
+		}
+	}
 	
 	v[19]=VS(country,"Country_Consumer_Price_Index");
 	
