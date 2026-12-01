@@ -95,6 +95,7 @@ RESULT(v[2])
 EQUATION("Firm_Net_Profits")
 /*
 Firm profit, including
+POLICY: the distribution rate is now the firm level Firm_Effective_Distribution_Rate (equal to the sector rate when no dividend freeze applies).
 */
 	v[0]=V("Firm_Net_Revenue");                                       //firm's net revenue
 	
@@ -112,7 +113,7 @@ Firm profit, including
 	
 	v[12]=v[9]-v[10]+v[11];						  					  //firm's net profits, after interest
 	
-	v[13]=V("sector_profits_distribution_rate");					  //distribution rate
+	v[13]=V("Firm_Effective_Distribution_Rate");					  //distribution rate (firm level)
 	if(v[12]>0)
 		{
 		v[14]=v[12]*v[13];											  //distributed profits

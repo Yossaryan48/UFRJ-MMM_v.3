@@ -241,10 +241,13 @@ RESULT(v[2])
 EQUATION("Firm_Total_Funds")
 /*
 Total available funds for the firm in the current period is the internal funds plus effective new loans
+POLICY: plus the net capital subsidy (zero when no subsidy applies).
 */
 	v[0]=V("Firm_Internal_Funds");
 	v[1]=V("Firm_Effective_Loans");
-	v[2]=v[0]+v[1];
+	v[3]=V("Firm_Subsidy_Gross");			//computes the subsidy and writes Firm_Subsidy_Net
+	v[4]=V("Firm_Subsidy_Net");
+	v[2]=v[0]+v[1]+v[4];
 RESULT(v[2])
 
 

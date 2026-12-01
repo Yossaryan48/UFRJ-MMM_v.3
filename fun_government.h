@@ -237,7 +237,10 @@ EQUATION("Government_Interest_Payment")
 RESULT(V("Central_Bank_Basic_Interest_Rate")*max(0,VL("Government_Debt",1)))
 
 EQUATION("Government_Nominal_Result")
-RESULT(V("Government_Primary_Result")-V("Government_Interest_Payment"))
+/*
+POLICY: the net subsidy expense is outside the fiscal rule and is financed by debt (zero when no subsidy applies).
+*/
+RESULT(V("Government_Primary_Result")-V("Government_Interest_Payment")-V("Government_Subsidy_Expenses"))
 
 EQUATION("Government_Debt")
 RESULT(CURRENT-V("Government_Nominal_Result")+VS(financial, "Financial_Sector_Rescue"))
