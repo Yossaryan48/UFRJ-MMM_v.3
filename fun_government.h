@@ -111,7 +111,8 @@ RESULT(v[11])
 EQUATION("Government_Max_Expenses_Surplus")
 /*
 Government Max Expenses determined by Primary Surplus Target Fiscal rule
-POLICY: with tax financing of the subsidy (pol_financing = 1 or 2) the policy tax is earmarked for the subsidy. The last period subsidy expense is taken out of the tax revenue that the fiscal rule can spend. Without this, the extra tax would raise ordinary government expenses and the financing would not be budget neutral. It is an approximation: the policy tax collected last period equals the subsidy expense of two periods ago.
+POLICY: with tax financing of the subsidy (pol_financing = 1 or 2) the policy tax is earmarked for the subsidy and is taken out of the tax revenue that the fiscal rule can spend. Without this, the extra tax would raise ordinary government expenses and the financing would not be budget neutral.
+TIMING FIX: the policy tax collected in t-1 equals the subsidy expense of t-2 and is first collected in pol_begin+1. So the subsidy expense of two periods ago is taken out, and only from pol_begin+2 on. Before, the subsidy expense of t-1 was taken out, which cut the expense limit in pol_begin+1 although no policy tax had been collected yet. Government_Subsidy_Expenses needs 2 lags in the .lsd file. It is still an approximation when the policy tax rate hits its cap of 1.
 */
 	v[0]=VL("Country_GDP",1);
 	v[1]=VL("Country_GDP",2);
@@ -119,8 +120,8 @@ POLICY: with tax financing of the subsidy (pol_financing = 1 or 2) the policy ta
 	v[3]= v[1]!=0? v[2]*(v[0]-v[1])/v[1] : 0;
 	v[4]=VL("Government_Total_Taxes",1);
 	v[5]=V("Government_Surplus_Rate_Target");
-	if(V("pol_begin")!=-1 && V("pol_financing")>=1)
-		v[4]=v[4]-VL("Government_Subsidy_Expenses",1);
+	if(V("pol_begin")!=-1 && V("pol_financing")>=1 && t>V("pol_begin")+1)
+		v[4]=v[4]-VL("Government_Subsidy_Expenses",2);
 	v[6]=(1+v[3])*(v[4]-v[5]*v[0]);
 RESULT(v[6])
 
