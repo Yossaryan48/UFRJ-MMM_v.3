@@ -24,6 +24,7 @@ Sum up total interest payment on all firm's loans. Interest rates are fixed for 
 switch_interest_payment
 0-->pre-fixed interest
 1-->pos-fixed interest
+STABILITY FIX: any other switch value now falls back to pre-fixed interest instead of using an uninitialised value.
 */
 	v[0]=V("switch_interest_payment");
 	v[1]=V("Firm_Interest_Rate_Long_Term");
@@ -35,8 +36,7 @@ switch_interest_payment
 		v[5]=VS(cur, "firm_loan_interest_rate");		//debt interest rate
 		v[6]=VS(cur, "id_firm_loan_short_term");
 		v[7]=VS(cur, "id_firm_loan_long_term");
-		if(v[0]==0)
-			v[8]=v[4]*v[5];
+		v[8]=v[4]*v[5];									//default: pre-fixed interest
 		if(v[0]==1)
 		{
 			if(v[6]==1)

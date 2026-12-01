@@ -1,5 +1,3 @@
-
-
 EQUATION("Firm_Avg_Debt_Rate")
 /*
 Firm's avg debt rate of the last investment period
@@ -10,12 +8,20 @@ RESULT(LAG_AVE(p, "Firm_Debt_Rate", V("sector_investment_frequency"), 1))
 EQUATION("Firm_Interest_Rate_Short_Term")
 /*
 Interest rate paid by the firm depends on a individual spread over basic interest rate. The firm's spread is based on the average debt rate of the firm.
+STABILITY FIX: if the firm's bank is not found, use the financial sector average rate instead of dereferencing a null pointer.
 */
 	v[0]=V("fs_risk_premium_short_term");
 	v[1]=V("Firm_Avg_Debt_Rate");
 	v[2]=V("firm_bank");
 	cur=SEARCH_CNDS(financial, "bank_id", v[2]);
-	v[3]=VS(cur, "Bank_Interest_Rate_Short_Term");
+	if(cur==NULL)
+	{
+		if(t==1)
+			plog("\nWarning: firm_bank does not match any bank_id (short term rate). Using sector average rate.");
+		v[3]=VS(financial, "Financial_Sector_Avg_Interest_Rate_Short_Term");
+	}
+	else
+		v[3]=VS(cur, "Bank_Interest_Rate_Short_Term");
 	v[4]=(1+v[1]*v[0])*v[3];	
 RESULT(v[4])
 
@@ -23,12 +29,20 @@ RESULT(v[4])
 EQUATION("Firm_Interest_Rate_Long_Term")
 /*
 Interest rate paid by the firm depends on a individual spread over basic interest rate. The firm's spread is based on the average debt rate of the firm.
+STABILITY FIX: if the firm's bank is not found, use the financial sector average rate instead of dereferencing a null pointer.
 */
 	v[0]=V("fs_risk_premium_long_term");
 	v[1]=V("Firm_Avg_Debt_Rate");
 	v[2]=V("firm_bank");
 	cur=SEARCH_CNDS(financial, "bank_id", v[2]);
-	v[3]=VS(cur, "Bank_Interest_Rate_Long_Term");
+	if(cur==NULL)
+	{
+		if(t==1)
+			plog("\nWarning: firm_bank does not match any bank_id (long term rate). Using sector average rate.");
+		v[3]=VS(financial, "Financial_Sector_Avg_Interest_Rate_Long_Term");
+	}
+	else
+		v[3]=VS(cur, "Bank_Interest_Rate_Long_Term");
 	v[4]=(1+v[1]*v[0])*v[3];	
 RESULT(v[4])
 
@@ -298,7 +312,7 @@ Degree of indebtedness, calculated by the ratio of the debt to the capital of th
 	if(v[1]+v[2]>0)                                                                    //if the sum of the fisical capital plus the financial assets is positive
 		v[3]=v[0]/(v[1]+v[2]);                                                         //debt rate is the stock of debt over the total capital
 	else                                                                               //if the sum of the fisical capital plus the financial assets is not positive
-		v[3]=1.1;                                                                      //debt rate is 1.1 (dúvida, pq 1.1?)
+		v[3]=1.1;                                                                      //debt rate is 1.1 (duvida, pq 1.1?)
 RESULT(v[3])
 
 
@@ -347,8 +361,3 @@ This variable writes parameters for the current financial position of the firm.
 	else
 		v[9]=CURRENT;
 RESULT(v[9])
-
-
-
-
-

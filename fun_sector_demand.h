@@ -38,6 +38,7 @@ This coefficient is endogenous calculated in the initialization. It represents t
 The amount of exports will also depend on sector specific elasticities on relative prices and external income.
 The division by price observed in the past period allows to transform the value of exports into units of exported products.
 Both sector average price and external price must be calculated before.
+STABILITY FIX: if the sector average price is zero, exports are zero instead of dividing by zero.
 */
 	v[0]=V("External_Real_Income");
 	v[1]=V("sector_exports_coefficient");
@@ -46,8 +47,10 @@ Both sector average price and external price must be calculated before.
 	v[4]=V("sector_exports_elasticity_income");
 	v[5]=V("sector_exports_elasticity_price");
 	v[6]=V("Country_Exchange_Rate");
-	v[7]=v[1]*pow((v[3]*v[6])/v[2],v[5])*pow(v[0],v[4]);
-	v[8]=v[7]/v[2];
+	if(v[2]!=0)
+		v[7]=v[1]*pow((v[3]*v[6])/v[2],v[5])*pow(v[0],v[4]);
+	else
+		v[7]=0;
 RESULT(v[7])
 
 
@@ -57,7 +60,9 @@ Effective orders are determined from total demand for the products in the sector
 Depending on the type of sector, it will add total domestic demand for that type of good with real exports.
 This must be changed in the case of more than 1 sector of each type.
 This variable also writes an analysis variable that evaluates the relative weight of exports on sector's total demand.
+STABILITY FIX: domestic demand is initialised to zero in case no sector identifier is set.
 */
+	v[0]=0;
 	if(V("id_intermediate_goods_sector")==1)
 		v[0]=V("Country_Domestic_Intermediate_Demand");                                                       
 	if(V("id_consumption_goods_sector")==1)
@@ -82,7 +87,9 @@ RESULT(VS(capital,"Firm_Market_Share")*VS(capital,"Sector_Effective_Orders"))
 EQUATION("Sector_Extra_Imports")
 /*
 The extra import, if the sector can not meet its internal demand, is determined by the difference between the actual orders of the sector and its actual production plus the available stock of products. The value of these imports is obtained by multiplying the previous result by the external price of the inputs of the sector in question.
+STABILITY FIX: domestic demand is initialised to zero in case no sector identifier is set.
 */
+	v[0]=0;
 	if(V("id_intermediate_goods_sector")==1)
 		v[0]=V("Country_Domestic_Intermediate_Demand");                                                       
 	if(V("id_consumption_goods_sector")==1)
