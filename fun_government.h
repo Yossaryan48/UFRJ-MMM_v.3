@@ -16,22 +16,9 @@ EQUATION("Government_Desired_Unemployment_Benefits")
 Counter-cyclical Expenses
 Benefit is a share of average wage. 
 The amount depends on current unemployment.
+CLEANUP: the first loop (idle capacity method) was dead code, its result was overwritten. Removed, no change in results.
 */
 	v[0]=V("government_benefit_rate");
-	v[1]=0;
-	CYCLES(country, cur, "SECTORS")
-	{
-		v[2]=VS(cur, "sector_desired_degree_capacity_utilization");
-		v[3]=VLS(cur, "Sector_Idle_Capacity", 1);
-		v[4]=v[3]-(1-v[2]);
-		v[5]=VLS(cur, "Sector_Productive_Capacity", 1);
-		v[6]=v[4]*v[5];
-		v[7]=VLS(cur, "Sector_Avg_Productivity", 1);
-		v[8]=VLS(cur, "Sector_Avg_Wage", 1);
-		v[9]=v[6]*(v[0]*v[8]/v[7]);
-		v[1]=v[1]+v[9];
-	}
-	
 	v[1]=0;
 	CYCLES(country, cur, "SECTORS")
 	{
@@ -85,6 +72,7 @@ RESULT(max(0,v[2]))
 EQUATION("Government_Surplus_Rate_Target")
 /*
 Adjusts government surplus target based on debt to gdp evolution
+LOGIC FIX: inside the acceptable band the second test is now "else if". Before, a rising debt ratio inside the band was overwritten by the final else and the target never increased.
 */
 	v[0]=V("annual_frequency");
 	v[1]=V("government_max_surplus_target");                     
@@ -107,7 +95,7 @@ Adjusts government surplus target based on debt to gdp evolution
 	{		//if debt to gdp is between acceptable band
 		if(v[3]>0)
 			v[10]=CURRENT+v[7];
-		if(v[3]<0)
+		else if(v[3]<0)
 			v[10]=CURRENT-v[7];
 		else
 			v[10]=CURRENT;
@@ -277,14 +265,3 @@ EQUATION("Government_Investment_GDP_Ratio")
 	v[2]=V("Country_GDP");
 	v[3]= v[2]!=0? v[1]/v[2] : 0;
 RESULT(v[3])
-
-
-
-
-
-
-
-
-
-
-

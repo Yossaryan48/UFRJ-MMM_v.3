@@ -5,7 +5,9 @@ Interest Rates
 *******************************************************************************/
 
 EQUATION("CB_Inflation_Gap")
-
+/*
+STABILITY FIX: zero inflation target gives a zero gap instead of a division by zero.
+*/
 	v[1]=V("cb_target_annual_inflation");
 	v[0]=VL("Country_Consumer_Price_Index",1);
 	v[2]=VS(government,"government_expectations");
@@ -13,7 +15,7 @@ EQUATION("CB_Inflation_Gap")
 	v[4]=v[0]*(1+v[2]*v[3]);
 	v[5]=VL("Country_Consumer_Price_Index",V("annual_frequency"));
 	v[6]= v[5]!=0? (v[4]-v[5])/v[5] : 0;
-	v[7]=(v[6]-v[1])/v[1];
+	v[7]= v[1]!=0? (v[6]-v[1])/v[1] : 0;
 RESULT(v[7])
 
 
@@ -38,7 +40,10 @@ Nominal Interest rate is set by the central bank following a (possible) dual man
 3--> 	   pasinetti rule
 4-->       kansas city rule
 
-
+STABILITY FIXES:
+- every gap is zero when its target is zero (before: division by zero, NaN interest rate)
+- any switch value outside 0-4 behaves as 0 (before: uninitialised value)
+- fabs instead of abs in the credibility rule
 */
 	
 	v[0]=V("cb_quarterly_nominal_interest_rate");
@@ -64,21 +69,26 @@ Nominal Interest rate is set by the central bank following a (possible) dual man
 	v[63]=VL("Country_Consumer_Price_Index",V("annual_frequency"));
 	v[64]= v[63]!=0? (v[62]-v[63])/v[63] : 0;
 	
-	if(V("switch_foroward_looking")==1)
-		v[21]=(v[64]-v[1])/v[1];
+	v[65]=V("switch_foroward_looking");
+	if(v[1]!=0)
+	{
+		if(v[65]==1)
+			v[21]=(v[64]-v[1])/v[1];
+		else
+			v[21]=(v[11]-v[1])/v[1];
+	}
 	else
-		v[21]=(v[11]-v[1])/v[1];
-	v[22]=(v[12]-v[2])/v[2];
-	v[23]=max(0,(v[13]-v[3])/v[3]);
-	v[24]=max(0,(v[14]-v[4])/v[4]);
-	v[25]=max(0,(v[15]-v[5])/v[5]);
-	v[26]=min(0,(v[15]-v[6])/v[6]);
+		v[21]=0;
+	v[22]= v[2]!=0? (v[12]-v[2])/v[2] : 0;
+	v[23]= v[3]!=0? max(0,(v[13]-v[3])/v[3]) : 0;
+	v[24]= v[4]!=0? max(0,(v[14]-v[4])/v[4]) : 0;
+	v[25]= v[5]!=0? max(0,(v[15]-v[5])/v[5]) : 0;
+	v[26]= v[6]!=0? min(0,(v[15]-v[6])/v[6]) : 0;
 	
 	
 	v[30]=V("switch_monetary_policy");
 	
-	if(v[30]==0)//no monetary policy rule, fixed nominal interest rate set by "cb_quarterly_nominal_interest_rate" parameter
-		v[40]=v[0];
+	v[40]=v[0];//default: no monetary policy rule, fixed nominal interest rate set by "cb_quarterly_nominal_interest_rate" parameter
 	
 	if(v[30]==1)//taylor rule
 	{
@@ -123,7 +133,7 @@ Nominal Interest rate is set by the central bank following a (possible) dual man
 	
 	
 	v[50]=VL("CB_Credibility",1);
-	v[51]=abs((v[11]-v[1])/v[1]);
+	v[51]= v[1]!=0? fabs((v[11]-v[1])/v[1]) : 0;
 	v[52]=V("cb_credibility_tolerance");
 	v[53]=V("cb_credibility_adjustment");
 	if(v[51]>v[52])
@@ -132,12 +142,6 @@ Nominal Interest rate is set by the central bank following a (possible) dual man
 		v[54]=v[50]+v[53];
 	v[55]=max(0.00,min(1,v[54]));
 	WRITE("CB_Credibility", v[55]);
-	
-	v[60]=VL("Country_Consumer_Price_Index",1);
-	v[61]=VS(government,"government_expectations");
-	v[62]=v[60]*(1+v[61]*v[47]);
-	v[63]=VL("Country_Consumer_Price_Index",V("annual_frequency"));
-	v[64]= v[63]!=0? (v[62]-v[63])/v[63] : 0;
 	
 	v[71]=V("cb_interest_rate_min");
 	v[72]=V("cb_interest_rate_max");
@@ -329,7 +333,7 @@ Financial Sector Variable for Analysis
 	{
 		v[2]=VS(cur,"Bank_Market_Share");   			 //firm's effective market share in current period
 		v[3]=VLS(cur,"Bank_Market_Share",1);			 //firm's effective market share in the last period
-		v[4]=abs(v[2]-v[3]);                             //returns the absolute value of the difference
+		v[4]=fabs(v[2]-v[3]);                            //returns the absolute value of the difference
 		v[0]=v[0]+v[4];                                  //sums up all absolute values for all firms
 	}
 RESULT(v[0])
@@ -343,15 +347,3 @@ Total credit growth
 	v[1]=VL("Financial_Sector_Total_Stock_Loans", 1);
 	v[2]=v[1]!=0? (v[0]-v[1])/v[1] : 0;
 RESULT(v[2])
-
-
-
-
-
-
-
-
-
-
-
-
