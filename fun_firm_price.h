@@ -94,27 +94,64 @@ RESULT(v[9])
 EQUATION("Firm_Desired_Markup")
 /*
 Firm Variable.
-New formulation.
-Adjusted when is price adjustment period for the firm. 
-If firm's market share increased and it is over the desired market share, the firm can adjust the desired markup 
-If firm's market share increased but effective avg market share is lower than desired, the firm do not adjust markup to do not increase prices and try to gain cfurther competitiveness.
+Adjusted when it is price adjustment period for the firm.
+
+ORIGINAL RULE (sector_markup_adjustment >= 0), unchanged:
+If firm's market share increased and it is over the desired market share, the firm can adjust the desired markup.
+If firm's market share increased but effective avg market share is lower than desired, the firm do not adjust markup to do not increase prices and try to gain further competitiveness.
+
+THESIS, KALECKIAN RULE (sector_markup_adjustment < 0), kappa = -sector_markup_adjustment:
+The desired markup follows the degree of monopoly of the firm, measured by its share in the orders of the sector:
+markup(t) = markup(t-1) * exp( kappa * (s_now - s_before) )
+s_now    = average of Firm_Effective_Orders/Sector_Effective_Orders over the last price period (lags 1 to f)
+s_before = the same average over the price period before (lags f+1 to 2f), f = sector_price_frequency
+The changes telescope, so the markup is a function of the LEVEL of the share: markup = initial markup * exp( kappa * (share - initial share) ).
+The rule is symmetric (the markup falls when the firm loses share) and has no threshold. The markup can not fall below 1.
+Without public procurement the share in orders is equal to Firm_Market_Share. With public procurement it includes the orders allocated by the procurement rule, so the instrument acts on the markup directly.
+Needs 2*f lags of Firm_Effective_Orders (12 in the .lsd file) and of Sector_Effective_Orders (8 in the .lsd file), so f can not be above 4.
 */
-	v[0]=CURRENT;          										//current desired markup                                   						
-	v[1]=V("Firm_Price_Period");  								//defines if it is price adjustment period fot that firm                                       			
+	v[0]=CURRENT;          										//current desired markup
+	v[1]=V("Firm_Price_Period");  								//defines if it is price adjustment period fot that firm
 	v[2]=V("sector_price_frequency");							//defines the frequency in which firms adjust prices
-	if(v[1]==1)                       							//if it is price adjustment period                                       		
+	v[6]=V("sector_markup_adjustment");							//markup adjustment intensity (negative: Kaleckian rule)
+	v[7]=v[0];													//default: use current desired markup
+	if(v[1]==1)                       							//if it is price adjustment period
 		{
-		v[3]=LAG_AVE(p, "Firm_Market_Share", v[2]);				//average market share for the last price frequency periods
-		v[4]=LAG_GROWTH(p, "Firm_Market_Share", v[2]);  		//market share growth for the last price frequency periods  
-		v[5]=V("sector_desired_market_share");					//desired market share
-		v[6]=V("sector_markup_adjustment");						//defines the markup adjustment intensity
-		if(v[4]>0&&v[3]>v[5])									//if market share growth is positive and above desired
-			v[7]=v[0]*(1+v[6]*v[4]);
-		else													//otherwise
-			v[7]=v[0];											//use current desired markup
+		if(v[6]>=0)												//ORIGINAL RULE
+			{
+			v[3]=LAG_AVE(p, "Firm_Market_Share", v[2]);			//average market share for the last price frequency periods
+			v[4]=LAG_GROWTH(p, "Firm_Market_Share", v[2]);  	//market share growth for the last price frequency periods
+			v[5]=V("sector_desired_market_share");				//desired market share
+			if(v[4]>0&&v[3]>v[5])								//if market share growth is positive and above desired
+				v[7]=v[0]*(1+v[6]*v[4]);
+			}
+		else													//KALECKIAN RULE
+			{
+			v[10]=v[11]=v[12]=v[13]=0;
+			for(i=1; i<=v[2]; i++)
+				{
+				v[14]=VL("Firm_Effective_Orders", i);
+				v[15]=VL("Sector_Effective_Orders", i);
+				if(v[15]>0)
+					{
+					v[10]=v[10]+v[14]/v[15];
+					v[12]=v[12]+1;
+					}
+				v[16]=VL("Firm_Effective_Orders", i+v[2]);
+				v[17]=VL("Sector_Effective_Orders", i+v[2]);
+				if(v[17]>0)
+					{
+					v[11]=v[11]+v[16]/v[17];
+					v[13]=v[13]+1;
+					}
+				}
+			if(v[12]>0&&v[13]>0)
+				{
+				v[18]=v[10]/v[12]-v[11]/v[13];					//change of the share in sector orders between the two price periods
+				v[7]=max(1, v[0]*exp(-v[6]*v[18]));
+				}
+			}
 		}
-	else          												//if it is not price adjustment period                                                           		
-		v[7]=v[0];      										//use current desired markup                                                      					
 RESULT(v[7]) 
 
 
