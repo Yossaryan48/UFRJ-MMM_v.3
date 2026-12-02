@@ -81,7 +81,18 @@ EQUATION_DUMMY("Sector_Exports_Share", "Sector_Effective_Orders")
 
 
 EQUATION("Firm_Effective_Orders_Capital_Goods")
+/*
+Firm variable. Orders that a capital goods firm uses to plan its production (Firm_Planned_Production).
+BUG FIX (thesis): the original line was
 RESULT(VS(capital,"Firm_Market_Share")*VS(capital,"Sector_Effective_Orders"))
+The search for Firm_Market_Share started at the sector object, so LSD returned the market share of the first firm of the capital goods sector for every firm, and all capital goods firms planned the same production.
+Now it is the firm's own effective orders: own market share times sector orders, plus the procurement allocation when public procurement is on.
+Zero for firms outside the capital goods sector, where the variable is not used.
+*/
+	v[0]=0;
+	if(V("id_capital_goods_sector")==1)
+		v[0]=V("Firm_Effective_Orders");
+RESULT(v[0])
 
 
 EQUATION("Sector_Extra_Imports")
